@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Jejak Pengabdian PKS Sumbar 2025 - Buku Tahunan</title>
+<style>
+  :root { --o:#fe5000; --bg:#1b1b1f; --fg:#fff; }
+  * { box-sizing:border-box; }
+  html,body { margin:0; height:100%; background:var(--bg); color:var(--fg); font-family:system-ui,Segoe UI,Roboto,sans-serif; overflow:hidden; }
+  body { display:flex; flex-direction:column; }
+  header { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:8px 14px; background:#111; border-bottom:3px solid var(--o); }
+  header h1 { font-size:14px; margin:0; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  header h1 span { color:var(--o); }
+  #stage { flex:1; min-height:0; display:flex; align-items:center; justify-content:center; padding:8px; }
+  #book { margin:0 auto; }
+  .page { background:#fff; }
+  .page img { width:100%; height:100%; display:block; object-fit:cover; pointer-events:none; user-select:none; }
+  footer { display:flex; align-items:center; justify-content:center; gap:8px; padding:8px 10px calc(8px + env(safe-area-inset-bottom,0px)); background:#111; flex-wrap:wrap; }
+  button { background:#2a2a30; color:var(--fg); border:1px solid #3a3a42; border-radius:8px; padding:8px 12px; font-size:14px; cursor:pointer; }
+  button:hover { background:var(--o); border-color:var(--o); }
+  input[type=number] { width:64px; padding:8px; border-radius:8px; border:1px solid #3a3a42; background:#2a2a30; color:var(--fg); font-size:14px; text-align:center; }
+  #info { font-size:13px; opacity:.85; min-width:90px; text-align:center; }
+  #loading { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; background:var(--bg); z-index:9; font-size:15px; }
+  @media (max-width:520px){ header h1{font-size:12px} button{padding:8px 10px} }
+</style>
+</head>
+<body>
+<div id="loading">Memuat buku...</div>
+<header>
+  <h1><span>PKS Sumbar</span> · Jejak Pengabdian 2025</h1>
+  <button id="fs" title="Layar penuh">⛶</button>
+</header>
+<div id="stage"><div id="book"></div></div>
+<footer>
+  <button id="first">⏮</button>
+  <button id="prev">◀</button>
+  <span id="info">1 / 118</span>
+  <button id="next">▶</button>
+  <button id="last">⏭</button>
+  <input id="goto" type="number" min="1" max="118" placeholder="hal">
+  <button id="go">Ke</button>
+</footer>
+
+<script src="page-flip.browser.js"></script>
+<script>
+(function () {
+  var TOTAL = 118;
+  var book = document.getElementById('book');
+  var pages = [];
+  for (var i = 1; i <= TOTAL; i++) {
+    var d = document.createElement('div');
+    d.className = 'page';
+    if (i === 1 || i === TOTAL) d.setAttribute('data-density', 'hard');
+    var img = document.createElement('img');
+    img.alt = 'Halaman ' + i;
+    img.loading = 'lazy';
+    img.decoding = 'async';
+    img.src = 'pages/p' + String(i).padStart(3, '0') + '.jpg';
+    d.appendChild(img);
+    book.appendChild(d);
+    pages.push(d);
+  }
+
+  var RATIO = 841.89 / 595.276;
+  var flip;
+
+  function size() {
+    var st = document.getElementById('stage');
+    var availW = st.clientWidth - 16, availH = st.clientHeight - 16;
+    var portrait = availW < 700;
+    var h = availH, w = h / RATIO;
+    var maxW = portrait ? availW : availW / 2;
+    if (w > maxW) { w = maxW; h = w * RATIO; }
+    return { w: Math.floor(w), h: Math.floor(h), portrait: portrait };
+  }
+
+  function init() {
+    var s = size();
+    flip = new St.PageFlip(book, {
+      width: s.w, height: s.h, size: 'fixed',
+      showCover: true, usePortrait: s.portrait,
+      maxShadowOpacity: 0.5, drawShadow: true, flippingTime: 700,
+      mobileScrollSupport: false, autoSize: false
+    });
+    flip.loadFromHTML(pages);
+    flip.on('flip', update);
+    flip.on('init', function(){ update(); document.getElementById('loading').style.display='none'; });
+    update();
+    document.getElementById('loading').style.display = 'none';
+  }
+
+  function update() {
+    var p = flip.getCurrentPageIndex() + 1;
+    var txt;
+    if (p === 1) txt = 'Cover depan';
+    else if (p >= TOTAL) txt = 'Cover belakang';
+    else {
+      var right = p % 2 === 0 ? p + 1 : p;
+      var left = right - 1;
+      if (flip.getOrientation && flip.getOrientation() === 'portrait') txt = p + ' / ' + TOTAL;
+      else txt = left + '–' + Math.min(right, TOTAL) + ' / ' + TOTAL;
+    }
+    document.getElementById('info').textContent = txt;
+  }
+
+  function goPage(n) {
+    n = Math.max(1, Math.min(TOTAL, n));
+    flip.turnToPage(n - 1);
+  }
+
+  document.getElementById('next').onclick = function(){ flip.flipNext(); };
+  document.getElementById('prev').onclick = function(){ flip.flipPrev(); };
+  document.getElementById('first').onclick = function(){ flip.flip(0); };
+  document.getElementById('last').onclick = function(){ flip.flip(TOTAL - 1); };
+  document.getElementById('go').onclick = function(){
+    var v = parseInt(document.getElementById('goto').value, 10);
+    if (v) goPage(v);
+  };
+  document.getElementById('goto').addEventListener('keydown', function(e){ if (e.key === 'Enter') document.getElementById('go').click(); });
+  document.getElementById('fs').onclick = function(){
+    if (!document.fullscreenElement) document.documentElement.requestFullscreen && document.documentElement.requestFullscreen();
+    else document.exitFullscreen();
+  };
+  document.addEventListener('keydown', function(e){
+    if (e.target.tagName === 'INPUT') return;
+    if (e.key === 'ArrowRight') flip.flipNext();
+    if (e.key === 'ArrowLeft') flip.flipPrev();
+  });
+
+  var lastMode = null, t;
+  window.addEventListener('resize', function(){
+    clearTimeout(t);
+    t = setTimeout(function(){
+      var cur = flip.getCurrentPageIndex();
+      flip.destroy();
+      book = document.getElementById('book');
+      if (!book) { var b = document.createElement('div'); b.id='book'; document.getElementById('stage').appendChild(b); book = b; }
+      pages.forEach(function(p){ book.appendChild(p); });
+      init();
+      flip.turnToPage(cur);
+    }, 300);
+  });
+
+  init();
+})();
+</script>
+</body>
+</html>

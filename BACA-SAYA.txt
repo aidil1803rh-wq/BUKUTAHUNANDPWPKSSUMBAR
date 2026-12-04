@@ -1,0 +1,5 @@
+Buku Tahunan "Jejak Pengabdian PKS Sumbar - Setahun Melayani 2025"
+Cara pakai:
+- Di laptop: klik dua kali index.html (atau Open Folder di VS Code lalu Live Server).
+- Online: upload seluruh folder ini ke GitHub, aktifkan GitHub Pages, lalu bagikan link-nya.
+Urutan halaman: cover depan, isi (116 halaman), cover belakang.
